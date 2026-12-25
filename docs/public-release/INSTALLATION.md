@@ -2,7 +2,7 @@
 
 **Read Your Way. Listen Naturally.**
 
-Official installers and verification files (`SHA256SUMS.txt`, `manifest.json`, `manifest.json.sig`) are distributed on **Releases** at [OneShadowAK/ONE-READ](https://github.com/OneShadowAK/ONE-READ/releases/latest) and linked from `OneShadowAK/ONE-READ-Releases`.
+Official installers and verification files (`SHA256SUMS.txt`, `manifest.json`, `manifest.json.sig`) are distributed exclusively on **Releases** at [OneShadowAK/ONE-READ](https://github.com/OneShadowAK/ONE-READ/releases/latest).
 
 ---
 

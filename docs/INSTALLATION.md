@@ -1,6 +1,6 @@
 # Installation Guide — ONE READ v1.0.0
 
-Download official signed binaries from [GitHub Releases](https://github.com/OneShadowAK/ONE-READ/releases/latest) (also indexed at [ONE-READ-Releases](https://github.com/OneShadowAK/ONE-READ-Releases)).
+Download official signed binaries from [GitHub Releases](https://github.com/OneShadowAK/ONE-READ/releases/latest).
 
 ## Android (8.0+ / API 26+)
 

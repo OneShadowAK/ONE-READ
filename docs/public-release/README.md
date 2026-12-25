@@ -48,7 +48,7 @@ ONE READ is an offline-first ebook reader, document editor, and audiobook player
 
 ## Downloads, Installation & Updates
 
-- Official installers and checksums are published at [OneShadowAK/ONE-READ Releases](https://github.com/OneShadowAK/ONE-READ/releases/latest) (and mirrored/indexed at `OneShadowAK/ONE-READ-Releases`).
+- Official installers and checksums are published at [OneShadowAK/ONE-READ Releases](https://github.com/OneShadowAK/ONE-READ/releases/latest).
 - Full source code (Apache-2.0): https://github.com/OneShadowAK/ONE-READ
 - See [INSTALLATION.md](INSTALLATION.md) for platform setup and KDE Plasma desktop integration.
 - See [UPDATE_GUIDE.md](UPDATE_GUIDE.md) for automatic update checks, Ed25519 verification, and upgrade behavior.

@@ -33,5 +33,6 @@ ONE READ is a personal, offline-first reading, writing, and audiobook applicatio
 ## Documentation
 
 - **User & Release Guides**: [docs/INSTALLATION.md](docs/INSTALLATION.md) · [docs/USER_GUIDE.md](docs/USER_GUIDE.md) · [docs/VOICE_MODELS.md](docs/VOICE_MODELS.md) · [docs/AUTO_UPDATE_AND_SECURITY.md](docs/AUTO_UPDATE_AND_SECURITY.md) · [docs/FAQ_AND_TROUBLESHOOTING.md](docs/FAQ_AND_TROUBLESHOOTING.md)
+- **Public Notices & Policies**: [docs/public-release/SUPPORTED_PLATFORMS.md](docs/public-release/SUPPORTED_PLATFORMS.md) · [docs/public-release/PRIVACY.md](docs/public-release/PRIVACY.md) · [docs/public-release/THIRD_PARTY_NOTICES.md](docs/public-release/THIRD_PARTY_NOTICES.md) · [docs/public-release/UPDATE_GUIDE.md](docs/public-release/UPDATE_GUIDE.md)
 - **Engineering & Security**: [ARCHITECTURE.md](ARCHITECTURE.md) · [BUILD.md](BUILD.md) · [TESTING.md](TESTING.md) · [VOICE_MODELS.md](VOICE_MODELS.md) · [CHANGELOG.md](CHANGELOG.md) · [SECURITY.md](SECURITY.md) · [LICENSE](LICENSE)
-- **Public Releases Mirror**: https://github.com/OneShadowAK/ONE-READ-Releases
+- **Official Releases**: https://github.com/OneShadowAK/ONE-READ/releases/latest
