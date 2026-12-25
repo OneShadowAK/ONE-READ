@@ -148,6 +148,7 @@ class GaplessPlaybackPerformanceTest {
                 300L
             }
             queue.addLast(QueuedPcm(itemId, durMs, trailingTransition))
+            TtsPipelineDiagnostics.recordPlayerLineLifecycle(reused = true)
         }
 
         override fun bufferedAudioDurationMs(): Long {
@@ -166,6 +167,7 @@ class GaplessPlaybackPerformanceTest {
             queue.clear()
             paused = false
             lineOpenCount.incrementAndGet()
+            TtsPipelineDiagnostics.recordPlayerLineLifecycle(reused = false)
             queue.addLast(QueuedPcm(itemId, durMs, transition))
             pumpJob = scope.launch {
                 while (true) {
