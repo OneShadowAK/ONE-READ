@@ -1,0 +1,7 @@
+-- Schema migration v6 -> v7:
+-- Add persisted auto-update preferences to ReadingSettings.
+
+ALTER TABLE ReadingSettings ADD COLUMN auto_check_updates INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE ReadingSettings ADD COLUMN update_channel TEXT NOT NULL DEFAULT 'STABLE';
+ALTER TABLE ReadingSettings ADD COLUMN dismissed_update_version TEXT;
+ALTER TABLE ReadingSettings ADD COLUMN last_update_check_ms INTEGER NOT NULL DEFAULT 0;

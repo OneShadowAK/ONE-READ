@@ -1,0 +1,250 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build (e.g. v1.0.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - id: meta
+        run: |
+          TAG="${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
+          VERSION="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+  android:
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.resolve.outputs.tag }}
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Fetch and verify Sherpa-ONNX binaries
+        run: ./scripts/fetch_sherpa_onnx.sh
+
+      - name: Decode Android release keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ONEREAD_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${KEYSTORE_B64}" ]]; then
+            echo "ERROR: ONEREAD_KEYSTORE_BASE64 secret is missing." >&2
+            exit 1
+          fi
+          printf '%s' "${KEYSTORE_B64}" | base64 --decode > "${RUNNER_TEMP}/oneread-release.jks"
+
+      - name: Build signed R8 release APK
+        env:
+          ONEREAD_KEYSTORE_PATH: ${{ runner.temp }}/oneread-release.jks
+          ONEREAD_KEYSTORE_PASSWORD: ${{ secrets.ONEREAD_KEYSTORE_PASSWORD }}
+          ONEREAD_KEY_ALIAS: ${{ secrets.ONEREAD_KEY_ALIAS }}
+          ONEREAD_KEY_PASSWORD: ${{ secrets.ONEREAD_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ./gradlew :androidApp:assembleRelease --no-daemon --max-workers=2
+          mkdir -p dist-android
+          OUT="dist-android/one-read-v${{ needs.resolve.outputs.version }}-android.apk"
+          cp androidApp/build/outputs/apk/release/androidApp-release.apk "${OUT}"
+          ACTUAL_FP="$(keytool -printcert -jarfile "${OUT}" | awk -F'SHA256:' '/SHA256:/ {gsub(/[^0-9A-Fa-f]/, "", $2); print tolower($2)}')"
+          EXPECTED_FP="$(printf '%s' '${{ secrets.ONEREAD_ANDROID_CERT_SHA256 }}' | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
+          if [[ -n "${EXPECTED_FP}" && "${ACTUAL_FP}" != "${EXPECTED_FP}" ]]; then
+            echo "ERROR: APK certificate SHA-256 mismatch!" >&2
+            exit 1
+          fi
+          ls -lh "${OUT}"
+
+      - name: Cleanup keystore from runner temp
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/oneread-release.jks"
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: release-android
+          path: dist-android/*
+          if-no-files-found: error
+
+  linux:
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.resolve.outputs.tag }}
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Install packaging utilities
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq file libfuse2t64 || sudo apt-get install -y -qq file libfuse2 || true
+
+      - name: Fetch and verify Sherpa-ONNX binaries
+        run: ./scripts/fetch_sherpa_onnx.sh
+
+      - name: Build Linux AppImage and portable tarball
+        run: ./scripts/build_linux_appimage.sh "${{ needs.resolve.outputs.version }}"
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v5
+        with:
+          name: release-linux
+          path: |
+            dist/one-read-v${{ needs.resolve.outputs.version }}-linux-x86_64.AppImage
+            dist/one-read-v${{ needs.resolve.outputs.version }}-linux-x64.tar.gz
+          if-no-files-found: error
+
+  windows:
+    needs: resolve
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.resolve.outputs.tag }}
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Fetch and verify Sherpa-ONNX binaries
+        shell: bash
+        run: ./scripts/fetch_sherpa_onnx.sh
+
+      - name: Build Windows MSI and portable ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew -PtargetOs=windows :desktopApp:packageMsi :desktopApp:packageWindowsPortable --no-daemon --max-workers=2
+          mkdir -p dist-windows
+          MSI_SRC="$(find desktopApp/build/compose/binaries/main/msi -name '*.msi' | head -n 1)"
+          if [[ -z "${MSI_SRC}" ]]; then
+            echo "ERROR: MSI installer was not generated." >&2
+            exit 1
+          fi
+          cp "${MSI_SRC}" "dist-windows/one-read-v${{ needs.resolve.outputs.version }}-windows-x64.msi"
+          ZIP_SRC="$(find desktopApp/build/distributions -name '*windows-x64-portable.zip' | head -n 1)"
+          if [[ -z "${ZIP_SRC}" ]]; then
+            echo "ERROR: Windows portable ZIP was not generated." >&2
+            exit 1
+          fi
+          cp "${ZIP_SRC}" "dist-windows/one-read-v${{ needs.resolve.outputs.version }}-windows-x64-portable.zip"
+          ls -lh dist-windows/
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v5
+        with:
+          name: release-windows
+          path: dist-windows/*
+          if-no-files-found: error
+
+  publish:
+    needs: [resolve, android, linux, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.resolve.outputs.tag }}
+
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v5
+        with:
+          path: release-artifacts
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt and Ed25519-signed manifest.json
+        env:
+          ONEREAD_UPDATE_SIGNING_KEY: ${{ secrets.ONEREAD_UPDATE_SIGNING_KEY }}
+          ONEREAD_ANDROID_CERT_SHA256: ${{ secrets.ONEREAD_ANDROID_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          python3 -m venv "${RUNNER_TEMP}/sig-venv"
+          "${RUNNER_TEMP}/sig-venv/bin/pip" install --quiet cryptography
+          cat > release-notes.md <<'NOTESEOF'
+          ## ONE READ Official Release
+
+          Offline-first personal reader & neural audiobook player for **Android**, **Linux**, and **Windows**.
+
+          ### Downloads
+          - **Android (universal APK, signed):** `one-read-vVERSION-android.apk` (Android 8.0+)
+          - **Linux (AppImage, recommended):** `one-read-vVERSION-linux-x86_64.AppImage` (first launch adds user-space KDE Plasma desktop entry & icon)
+          - **Linux (portable tarball):** `one-read-vVERSION-linux-x64.tar.gz`
+          - **Windows (MSI installer):** `one-read-vVERSION-windows-x64.msi`
+          - **Windows (portable ZIP, requires Java 17+):** `one-read-vVERSION-windows-x64-portable.zip`
+
+          ### Verification & Auto-Update
+          - `manifest.json` + `manifest.json.sig`: Ed25519-signed update manifest
+          - `SHA256SUMS.txt`: SHA-256 digests for every published binary
+          - Android release signing certificate SHA-256: `0d571d417d83736f641abf9c840517044314ff7c0a41bc20f74dc367543a98b2`
+
+          ### Highlights
+          - Dual offline TTS providers: **Sherpa-ONNX v1.13.8** (34-model curated catalog) and **Android System TTS** (`SystemTtsQueueManager`)
+          - Dual-layer sentence + word highlighting, Chinese Pinyin pronunciation dictionary, built-in text editor
+          - SQLDelight schema `v7` with `.orbackup` portable backup/restore
+          - Ed25519-verified cross-platform Update Center
+          NOTESEOF
+          sed -i "s/VERSION/${{ needs.resolve.outputs.version }}/g" release-notes.md
+          "${RUNNER_TEMP}/sig-venv/bin/python" scripts/generate_signed_manifest.py \
+            --version "${{ needs.resolve.outputs.version }}" \
+            --artifacts-dir release-artifacts \
+            --out-dir release-artifacts \
+            --repo "${{ github.repository }}" \
+            --release-notes-file release-notes.md
+          ls -lh release-artifacts/
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${{ needs.resolve.outputs.tag }}"
+          if gh release view "${TAG}" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" release-artifacts/* --repo "${{ github.repository }}" --clobber
+            gh release edit "${TAG}" --repo "${{ github.repository }}" --notes-file release-notes.md
+          else
+            gh release create "${TAG}" release-artifacts/* \
+              --repo "${{ github.repository }}" \
+              --title "ONE READ ${TAG}" \
+              --notes-file release-notes.md
+          fi

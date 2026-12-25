@@ -1,0 +1,184 @@
+-- Migration from ONE READ schema v1 to v2 (ReaderAppearanceSettings, SpeechSettings, Repeat, SleepTimer, VoiceConfigs/Favorites, PronunciationDictionary, Editor)
+
+ALTER TABLE ReadingSettings ADD COLUMN reader_accent_color INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE ReadingSettings ADD COLUMN sentence_centering INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE ReadingSettings ADD COLUMN simple_controls INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE ReadingSettings ADD COLUMN media_style_notification INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE ReadingSettings ADD COLUMN custom_font_path TEXT;
+ALTER TABLE ReadingSettings ADD COLUMN bold_reading_mode INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE ReadingSettings ADD COLUMN hyphenation_enabled INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE ReadingSettings ADD COLUMN preserve_original_styles INTEGER NOT NULL DEFAULT 1;
+
+CREATE TABLE IF NOT EXISTS SpeechSettings (
+    id TEXT NOT NULL PRIMARY KEY,
+    -- START
+    speak_immediately INTEGER NOT NULL DEFAULT 1,
+    start_html_from_first_heading INTEGER NOT NULL DEFAULT 1,
+    start_from_first_visible_if_outside INTEGER NOT NULL DEFAULT 1,
+    highlight_spoken_words INTEGER NOT NULL DEFAULT 0,
+    highlight_next_sentence_immediately INTEGER NOT NULL DEFAULT 1,
+    pause_when_screen_turns_on INTEGER NOT NULL DEFAULT 0,
+    shake_gesture_toggle INTEGER NOT NULL DEFAULT 0,
+    continue_on_back_pressed INTEGER NOT NULL DEFAULT 1,
+    keep_screen_awake_during_playback INTEGER NOT NULL DEFAULT 1,
+    auto_scroll_active_sentence INTEGER NOT NULL DEFAULT 1,
+    controls_auto_hide_seconds INTEGER NOT NULL DEFAULT 5,
+    floating_controls_enabled INTEGER NOT NULL DEFAULT 0,
+    -- READING
+    speech_speed REAL NOT NULL DEFAULT 1.0,
+    speech_pitch REAL NOT NULL DEFAULT 1.0,
+    read_footnotes INTEGER NOT NULL DEFAULT 0,
+    skip_footnote_numbers INTEGER NOT NULL DEFAULT 1,
+    hide_voice_change_instructions INTEGER NOT NULL DEFAULT 1,
+    read_pronunciation_instructions INTEGER NOT NULL DEFAULT 0,
+    read_chapter_headings INTEGER NOT NULL DEFAULT 1,
+    read_lists_and_quotes INTEGER NOT NULL DEFAULT 1,
+    ignore_unwanted_html INTEGER NOT NULL DEFAULT 1,
+    ignore_nav_and_ads INTEGER NOT NULL DEFAULT 1,
+    normalize_text_rules INTEGER NOT NULL DEFAULT 1,
+    custom_reading_rules_json TEXT NOT NULL DEFAULT '[]',
+    -- PAUSES (milliseconds)
+    interruption_delay_ms INTEGER NOT NULL DEFAULT 300,
+    pause_for_nav_and_alerts INTEGER NOT NULL DEFAULT 1,
+    sentence_pause_ms INTEGER NOT NULL DEFAULT 180,
+    paragraph_pause_ms INTEGER NOT NULL DEFAULT 420,
+    chapter_pause_ms INTEGER NOT NULL DEFAULT 900,
+    notification_volume_duck_percent INTEGER NOT NULL DEFAULT 30,
+    chapter_transition_chime INTEGER NOT NULL DEFAULT 0,
+    announce_chapter_titles INTEGER NOT NULL DEFAULT 0,
+    audio_ducking_enabled INTEGER NOT NULL DEFAULT 1,
+    resume_after_interruption INTEGER NOT NULL DEFAULT 1,
+    -- HEADSET
+    start_on_headset_connect INTEGER NOT NULL DEFAULT 0,
+    stop_on_headset_disconnect INTEGER NOT NULL DEFAULT 1,
+    wired_headset_buttons INTEGER NOT NULL DEFAULT 1,
+    bluetooth_headset_buttons INTEGER NOT NULL DEFAULT 1,
+    skip_sentence_count INTEGER NOT NULL DEFAULT 1,
+    play_pause_behavior TEXT NOT NULL DEFAULT 'TOGGLE',
+    reverse_prev_next INTEGER NOT NULL DEFAULT 0,
+    headset_bookmark_action INTEGER NOT NULL DEFAULT 0,
+    -- AUDIO
+    remember_speed_and_pitch INTEGER NOT NULL DEFAULT 1,
+    settings_scope TEXT NOT NULL DEFAULT 'PER_VOICE',
+    audio_output_stream TEXT NOT NULL DEFAULT 'MEDIA',
+    music_ducking INTEGER NOT NULL DEFAULT 1,
+    background_music_behavior TEXT NOT NULL DEFAULT 'PAUSE_OTHERS',
+    notification_volume_percent INTEGER NOT NULL DEFAULT 80,
+    audio_focus_enabled INTEGER NOT NULL DEFAULT 1,
+    preferred_output_device TEXT,
+    playback_panel_mode TEXT NOT NULL DEFAULT 'DOCKED',
+    playback_volume REAL NOT NULL DEFAULT 1.0,
+    updated_at INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS RepeatConfiguration (
+    id TEXT NOT NULL PRIMARY KEY,
+    repeat_mode TEXT NOT NULL DEFAULT 'DISABLED',
+    shuffle_playlist INTEGER NOT NULL DEFAULT 0,
+    repeat_each_sentence INTEGER NOT NULL DEFAULT 0,
+    sentence_repeat_count INTEGER NOT NULL DEFAULT 2,
+    repeat_each_paragraph INTEGER NOT NULL DEFAULT 0,
+    paragraph_repeat_count INTEGER NOT NULL DEFAULT 2,
+    document_repeat_count INTEGER NOT NULL DEFAULT 1,
+    updated_at INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS SleepTimerConfiguration (
+    id TEXT NOT NULL PRIMARY KEY,
+    enabled INTEGER NOT NULL DEFAULT 0,
+    duration_minutes INTEGER NOT NULL DEFAULT 30,
+    fade_out_enabled INTEGER NOT NULL DEFAULT 1,
+    pause_at_chapter_end INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS VoiceConfiguration (
+    id TEXT NOT NULL PRIMARY KEY,
+    language TEXT NOT NULL,
+    model_id TEXT NOT NULL,
+    speaker_id INTEGER NOT NULL DEFAULT 0,
+    speed REAL NOT NULL DEFAULT 1.0,
+    pitch REAL NOT NULL DEFAULT 1.0,
+    volume REAL NOT NULL DEFAULT 1.0,
+    is_default_for_language INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS VoiceFavorites (
+    id TEXT NOT NULL PRIMARY KEY,
+    model_id TEXT NOT NULL,
+    speaker_id INTEGER NOT NULL DEFAULT 0,
+    language TEXT NOT NULL,
+    display_name TEXT NOT NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS PronunciationDictionary (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    scope TEXT NOT NULL DEFAULT 'GLOBAL',
+    book_id TEXT,
+    is_enabled INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS PronunciationEntry (
+    id TEXT NOT NULL PRIMARY KEY,
+    dictionary_id TEXT NOT NULL REFERENCES PronunciationDictionary(id) ON DELETE CASCADE,
+    original_text TEXT NOT NULL,
+    spoken_pronunciation TEXT NOT NULL,
+    language TEXT NOT NULL DEFAULT 'en',
+    preferred_voice_id TEXT,
+    scope TEXT NOT NULL DEFAULT 'GLOBAL',
+    book_id TEXT,
+    match_mode TEXT NOT NULL DEFAULT 'WHOLE_WORD',
+    case_sensitive INTEGER NOT NULL DEFAULT 0,
+    priority INTEGER NOT NULL DEFAULT 100,
+    is_enabled INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_pronunciation_entry_dict ON PronunciationEntry(dictionary_id, priority DESC);
+CREATE INDEX IF NOT EXISTS idx_pronunciation_entry_book ON PronunciationEntry(book_id);
+
+CREATE TABLE IF NOT EXISTS EditorDocument (
+    id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    author TEXT,
+    language TEXT NOT NULL DEFAULT 'en',
+    library_book_id TEXT,
+    active_chapter_id TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS EditorChapter (
+    id TEXT NOT NULL PRIMARY KEY,
+    document_id TEXT NOT NULL REFERENCES EditorDocument(id) ON DELETE CASCADE,
+    chapter_index INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    content_markdown TEXT NOT NULL,
+    word_count INTEGER NOT NULL DEFAULT 0,
+    char_count INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_editor_chapter_doc ON EditorChapter(document_id, chapter_index);
+
+CREATE TABLE IF NOT EXISTS TextDraft (
+    id TEXT NOT NULL PRIMARY KEY,
+    document_id TEXT NOT NULL REFERENCES EditorDocument(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    author TEXT,
+    snapshot_json TEXT NOT NULL,
+    cursor_chapter_index INTEGER NOT NULL DEFAULT 0,
+    cursor_offset INTEGER NOT NULL DEFAULT 0,
+    is_auto_save INTEGER NOT NULL DEFAULT 1,
+    saved_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_text_draft_doc ON TextDraft(document_id, saved_at DESC);

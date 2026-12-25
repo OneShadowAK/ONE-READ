@@ -1,0 +1,8 @@
+-- Schema migration v5 -> v6:
+-- Add independent SpeechProvider selector and persisted Android System TTS engine & voice fields.
+
+ALTER TABLE SpeechSettings ADD COLUMN speech_provider TEXT NOT NULL DEFAULT 'SHERPA_ONNX';
+ALTER TABLE SpeechSettings ADD COLUMN system_tts_engine_package TEXT;
+ALTER TABLE SpeechSettings ADD COLUMN system_tts_voice_id TEXT;
+ALTER TABLE SpeechSettings ADD COLUMN system_tts_voice_name TEXT;
+ALTER TABLE SpeechSettings ADD COLUMN system_tts_locale TEXT;

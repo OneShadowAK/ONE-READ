@@ -1,0 +1,746 @@
+CREATE TABLE Book (
+    id TEXT NOT NULL PRIMARY KEY,
+    content_hash TEXT NOT NULL,
+    title TEXT NOT NULL,
+    author TEXT,
+    language TEXT NOT NULL DEFAULT 'en',
+    format TEXT NOT NULL,
+    source_uri TEXT,
+    local_copy_path TEXT,
+    cover_path TEXT,
+    total_chapters INTEGER NOT NULL DEFAULT 0,
+    total_paragraphs INTEGER NOT NULL DEFAULT 0,
+    total_words INTEGER NOT NULL DEFAULT 0,
+    reading_time_seconds INTEGER NOT NULL DEFAULT 0,
+    added_at INTEGER NOT NULL,
+    last_opened_at INTEGER,
+    is_favorite INTEGER NOT NULL DEFAULT 0,
+    is_missing_source INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX idx_book_hash ON Book(content_hash);
+CREATE INDEX idx_book_last_opened ON Book(last_opened_at DESC);
+
+CREATE TABLE Chapter (
+    id TEXT NOT NULL PRIMARY KEY,
+    book_id TEXT NOT NULL REFERENCES Book(id) ON DELETE CASCADE,
+    chapter_index INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    source_ref TEXT,
+    paragraph_count INTEGER NOT NULL DEFAULT 0,
+    word_count INTEGER NOT NULL DEFAULT 0,
+    is_loaded INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX idx_chapter_book ON Chapter(book_id, chapter_index);
+
+CREATE TABLE Paragraph (
+    id TEXT NOT NULL PRIMARY KEY,
+    book_id TEXT NOT NULL REFERENCES Book(id) ON DELETE CASCADE,
+    chapter_id TEXT NOT NULL REFERENCES Chapter(id) ON DELETE CASCADE,
+    paragraph_index INTEGER NOT NULL,
+    global_index INTEGER NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'BODY',
+    text TEXT NOT NULL,
+    page_number INTEGER
+);
+
+CREATE INDEX idx_paragraph_chapter ON Paragraph(chapter_id, paragraph_index);
+CREATE INDEX idx_paragraph_book ON Paragraph(book_id, global_index);
+
+CREATE TABLE ReadingProgress (
+    book_id TEXT NOT NULL PRIMARY KEY REFERENCES Book(id) ON DELETE CASCADE,
+    chapter_index INTEGER NOT NULL DEFAULT 0,
+    paragraph_index INTEGER NOT NULL DEFAULT 0,
+    sentence_index INTEGER NOT NULL DEFAULT 0,
+    char_offset INTEGER NOT NULL DEFAULT 0,
+    page_number INTEGER NOT NULL DEFAULT 0,
+    progress_fraction REAL NOT NULL DEFAULT 0.0,
+    playback_position_ms INTEGER NOT NULL DEFAULT 0,
+    reading_mode TEXT NOT NULL DEFAULT 'CONTINUOUS',
+    updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE Bookmark (
+    id TEXT NOT NULL PRIMARY KEY,
+    book_id TEXT NOT NULL REFERENCES Book(id) ON DELETE CASCADE,
+    chapter_index INTEGER NOT NULL,
+    paragraph_index INTEGER NOT NULL,
+    sentence_index INTEGER NOT NULL DEFAULT 0,
+    label TEXT NOT NULL,
+    excerpt TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+);
+
+CREATE INDEX idx_bookmark_book ON Bookmark(book_id, created_at DESC);
+
+CREATE TABLE Note (
+    id TEXT NOT NULL PRIMARY KEY,
+    book_id TEXT NOT NULL REFERENCES Book(id) ON DELETE CASCADE,
+    chapter_index INTEGER NOT NULL,
+    paragraph_index INTEGER NOT NULL,
+    quote_text TEXT NOT NULL,
+    note_text TEXT NOT NULL,
+    color_tag TEXT NOT NULL DEFAULT 'DEFAULT',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX idx_note_book ON Note(book_id, created_at DESC);
+
+CREATE TABLE Collection (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL
+);
+
+CREATE TABLE BookCollection (
+    book_id TEXT NOT NULL REFERENCES Book(id) ON DELETE CASCADE,
+    collection_id TEXT NOT NULL REFERENCES Collection(id) ON DELETE CASCADE,
+    added_at INTEGER NOT NULL,
+    PRIMARY KEY (book_id, collection_id)
+);
+
+CREATE TABLE VoiceProfile (
+    id TEXT NOT NULL PRIMARY KEY,
+    display_name TEXT NOT NULL,
+    gender TEXT NOT NULL,
+    english_model_id TEXT,
+    english_speaker_id INTEGER NOT NULL DEFAULT 0,
+    hindi_model_id TEXT,
+    hindi_speaker_id INTEGER NOT NULL DEFAULT 0,
+    speed REAL NOT NULL DEFAULT 1.0,
+    pitch REAL NOT NULL DEFAULT 1.0,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE ModelRegistry (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    engine_type TEXT NOT NULL,
+    language TEXT NOT NULL,
+    gender TEXT NOT NULL,
+    speaker_name TEXT NOT NULL,
+    speaker_id INTEGER NOT NULL DEFAULT 0,
+    size_bytes INTEGER NOT NULL,
+    sha256 TEXT,
+    download_url TEXT NOT NULL,
+    license_id TEXT NOT NULL,
+    license_url TEXT NOT NULL,
+    install_status TEXT NOT NULL DEFAULT 'NOT_INSTALLED',
+    downloaded_bytes INTEGER NOT NULL DEFAULT 0,
+    install_dir TEXT,
+    error_message TEXT,
+    verified_at INTEGER,
+    missing_dependencies TEXT,
+    active_stage_detail TEXT
+);
+
+CREATE TABLE ReadingSettings (
+    id TEXT NOT NULL PRIMARY KEY,
+    theme_mode TEXT NOT NULL DEFAULT 'DARK',
+    reading_mode TEXT NOT NULL DEFAULT 'CONTINUOUS',
+    aspect_ratio_preset TEXT NOT NULL DEFAULT 'CUSTOM',
+    two_page_desktop INTEGER NOT NULL DEFAULT 1,
+    font_family TEXT NOT NULL DEFAULT 'SERIF',
+    font_size_sp REAL NOT NULL DEFAULT 19.0,
+    font_weight INTEGER NOT NULL DEFAULT 400,
+    line_height_multiplier REAL NOT NULL DEFAULT 1.6,
+    paragraph_spacing_dp REAL NOT NULL DEFAULT 14.0,
+    letter_spacing_sp REAL NOT NULL DEFAULT 0.0,
+    text_alignment TEXT NOT NULL DEFAULT 'START',
+    first_line_indent_dp REAL NOT NULL DEFAULT 0.0,
+    reader_bg_color INTEGER NOT NULL DEFAULT 0,
+    reader_text_color INTEGER NOT NULL DEFAULT 0,
+    reading_width_dp INTEGER NOT NULL DEFAULT 720,
+    horizontal_margin_dp INTEGER NOT NULL DEFAULT 24,
+    vertical_margin_dp INTEGER NOT NULL DEFAULT 24,
+    keep_screen_awake INTEGER NOT NULL DEFAULT 1,
+    auto_scroll_enabled INTEGER NOT NULL DEFAULT 0,
+    auto_scroll_speed REAL NOT NULL DEFAULT 1.0,
+    fullscreen_mode INTEGER NOT NULL DEFAULT 0,
+    library_view_mode TEXT NOT NULL DEFAULT 'GRID',
+    default_narrator_id TEXT NOT NULL DEFAULT 'female',
+    default_language TEXT NOT NULL DEFAULT 'en',
+    default_speech_speed REAL NOT NULL DEFAULT 1.0,
+    sleep_timer_default_minutes INTEGER NOT NULL DEFAULT 30,
+    auto_next_chapter INTEGER NOT NULL DEFAULT 1,
+    tts_threads INTEGER NOT NULL DEFAULT 2,
+    unload_unused_models INTEGER NOT NULL DEFAULT 1,
+    max_audio_cache_mb INTEGER NOT NULL DEFAULT 64,
+    custom_model_dir TEXT,
+    updated_at INTEGER NOT NULL,
+    reader_accent_color INTEGER NOT NULL DEFAULT 0,
+    sentence_centering INTEGER NOT NULL DEFAULT 0,
+    simple_controls INTEGER NOT NULL DEFAULT 0,
+    media_style_notification INTEGER NOT NULL DEFAULT 1,
+    custom_font_path TEXT,
+    bold_reading_mode INTEGER NOT NULL DEFAULT 0,
+    hyphenation_enabled INTEGER NOT NULL DEFAULT 0,
+    preserve_original_styles INTEGER NOT NULL DEFAULT 1,
+    preload_next_sentence INTEGER NOT NULL DEFAULT 1,
+    preload_next_paragraph INTEGER NOT NULL DEFAULT 1,
+    upcoming_paragraph_count INTEGER NOT NULL DEFAULT 2,
+    low_memory_mode INTEGER NOT NULL DEFAULT 0,
+    background_synthesis_enabled INTEGER NOT NULL DEFAULT 1,
+    model_download_concurrency INTEGER NOT NULL DEFAULT 1,
+    show_experimental_models INTEGER NOT NULL DEFAULT 0,
+    auto_check_updates INTEGER NOT NULL DEFAULT 1,
+    update_channel TEXT NOT NULL DEFAULT 'STABLE',
+    dismissed_update_version TEXT,
+    last_update_check_ms INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE SpeechSettings (
+    id TEXT NOT NULL PRIMARY KEY,
+    speak_immediately INTEGER NOT NULL DEFAULT 1,
+    start_html_from_first_heading INTEGER NOT NULL DEFAULT 1,
+    start_from_first_visible_if_outside INTEGER NOT NULL DEFAULT 1,
+    highlight_spoken_words INTEGER NOT NULL DEFAULT 1,
+    highlight_next_sentence_immediately INTEGER NOT NULL DEFAULT 1,
+    pause_when_screen_turns_on INTEGER NOT NULL DEFAULT 0,
+    shake_gesture_toggle INTEGER NOT NULL DEFAULT 0,
+    continue_on_back_pressed INTEGER NOT NULL DEFAULT 1,
+    keep_screen_awake_during_playback INTEGER NOT NULL DEFAULT 1,
+    auto_scroll_active_sentence INTEGER NOT NULL DEFAULT 1,
+    controls_auto_hide_seconds INTEGER NOT NULL DEFAULT 5,
+    floating_controls_enabled INTEGER NOT NULL DEFAULT 0,
+    speech_speed REAL NOT NULL DEFAULT 1.0,
+    speech_pitch REAL NOT NULL DEFAULT 1.0,
+    read_footnotes INTEGER NOT NULL DEFAULT 0,
+    skip_footnote_numbers INTEGER NOT NULL DEFAULT 1,
+    hide_voice_change_instructions INTEGER NOT NULL DEFAULT 1,
+    read_pronunciation_instructions INTEGER NOT NULL DEFAULT 0,
+    read_chapter_headings INTEGER NOT NULL DEFAULT 1,
+    read_lists_and_quotes INTEGER NOT NULL DEFAULT 1,
+    ignore_unwanted_html INTEGER NOT NULL DEFAULT 1,
+    ignore_nav_and_ads INTEGER NOT NULL DEFAULT 1,
+    normalize_text_rules INTEGER NOT NULL DEFAULT 1,
+    custom_reading_rules_json TEXT NOT NULL DEFAULT '[]',
+    interruption_delay_ms INTEGER NOT NULL DEFAULT 300,
+    pause_for_nav_and_alerts INTEGER NOT NULL DEFAULT 1,
+    sentence_pause_ms INTEGER NOT NULL DEFAULT 0,
+    paragraph_pause_ms INTEGER NOT NULL DEFAULT 0,
+    chapter_pause_ms INTEGER NOT NULL DEFAULT 0,
+    notification_volume_duck_percent INTEGER NOT NULL DEFAULT 30,
+    chapter_transition_chime INTEGER NOT NULL DEFAULT 0,
+    announce_chapter_titles INTEGER NOT NULL DEFAULT 0,
+    audio_ducking_enabled INTEGER NOT NULL DEFAULT 1,
+    resume_after_interruption INTEGER NOT NULL DEFAULT 1,
+    start_on_headset_connect INTEGER NOT NULL DEFAULT 0,
+    stop_on_headset_disconnect INTEGER NOT NULL DEFAULT 1,
+    wired_headset_buttons INTEGER NOT NULL DEFAULT 1,
+    bluetooth_headset_buttons INTEGER NOT NULL DEFAULT 1,
+    skip_sentence_count INTEGER NOT NULL DEFAULT 1,
+    play_pause_behavior TEXT NOT NULL DEFAULT 'TOGGLE',
+    reverse_prev_next INTEGER NOT NULL DEFAULT 0,
+    headset_bookmark_action INTEGER NOT NULL DEFAULT 0,
+    remember_speed_and_pitch INTEGER NOT NULL DEFAULT 1,
+    settings_scope TEXT NOT NULL DEFAULT 'PER_VOICE',
+    audio_output_stream TEXT NOT NULL DEFAULT 'MEDIA',
+    music_ducking INTEGER NOT NULL DEFAULT 1,
+    background_music_behavior TEXT NOT NULL DEFAULT 'PAUSE_OTHERS',
+    notification_volume_percent INTEGER NOT NULL DEFAULT 80,
+    audio_focus_enabled INTEGER NOT NULL DEFAULT 1,
+    preferred_output_device TEXT,
+    playback_panel_mode TEXT NOT NULL DEFAULT 'DOCKED',
+    playback_volume REAL NOT NULL DEFAULT 1.0,
+    updated_at INTEGER NOT NULL DEFAULT 0,
+    highlight_sentence_enabled INTEGER NOT NULL DEFAULT 1,
+    highlight_next_sentence_in_advance INTEGER NOT NULL DEFAULT 0,
+    sentence_highlight_color INTEGER NOT NULL DEFAULT 0,
+    word_highlight_color INTEGER NOT NULL DEFAULT 0,
+    sentence_highlight_opacity REAL NOT NULL DEFAULT 0.18,
+    word_highlight_opacity REAL NOT NULL DEFAULT 0.42,
+    highlight_corner_radius_dp REAL NOT NULL DEFAULT 6.0,
+    highlight_text_contrast REAL NOT NULL DEFAULT 1.0,
+    highlight_animation_enabled INTEGER NOT NULL DEFAULT 1,
+    continuous_narration_mode INTEGER NOT NULL DEFAULT 1,
+    speech_provider TEXT NOT NULL DEFAULT 'SHERPA_ONNX',
+    system_tts_engine_package TEXT,
+    system_tts_voice_id TEXT,
+    system_tts_voice_name TEXT,
+    system_tts_locale TEXT
+);
+
+CREATE TABLE RepeatConfiguration (
+    id TEXT NOT NULL PRIMARY KEY,
+    repeat_mode TEXT NOT NULL DEFAULT 'DISABLED',
+    shuffle_playlist INTEGER NOT NULL DEFAULT 0,
+    repeat_each_sentence INTEGER NOT NULL DEFAULT 0,
+    sentence_repeat_count INTEGER NOT NULL DEFAULT 2,
+    repeat_each_paragraph INTEGER NOT NULL DEFAULT 0,
+    paragraph_repeat_count INTEGER NOT NULL DEFAULT 2,
+    document_repeat_count INTEGER NOT NULL DEFAULT 1,
+    updated_at INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE SleepTimerConfiguration (
+    id TEXT NOT NULL PRIMARY KEY,
+    enabled INTEGER NOT NULL DEFAULT 0,
+    duration_minutes INTEGER NOT NULL DEFAULT 30,
+    fade_out_enabled INTEGER NOT NULL DEFAULT 1,
+    pause_at_chapter_end INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE VoiceConfiguration (
+    id TEXT NOT NULL PRIMARY KEY,
+    language TEXT NOT NULL,
+    model_id TEXT NOT NULL,
+    speaker_id INTEGER NOT NULL DEFAULT 0,
+    speed REAL NOT NULL DEFAULT 1.0,
+    pitch REAL NOT NULL DEFAULT 1.0,
+    volume REAL NOT NULL DEFAULT 1.0,
+    is_default_for_language INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE VoiceFavorites (
+    id TEXT NOT NULL PRIMARY KEY,
+    model_id TEXT NOT NULL,
+    speaker_id INTEGER NOT NULL DEFAULT 0,
+    language TEXT NOT NULL,
+    display_name TEXT NOT NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL
+);
+
+CREATE TABLE PronunciationDictionary (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    scope TEXT NOT NULL DEFAULT 'GLOBAL',
+    book_id TEXT,
+    is_enabled INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE PronunciationEntry (
+    id TEXT NOT NULL PRIMARY KEY,
+    dictionary_id TEXT NOT NULL REFERENCES PronunciationDictionary(id) ON DELETE CASCADE,
+    original_text TEXT NOT NULL,
+    spoken_pronunciation TEXT NOT NULL,
+    language TEXT NOT NULL DEFAULT 'en',
+    preferred_voice_id TEXT,
+    scope TEXT NOT NULL DEFAULT 'GLOBAL',
+    book_id TEXT,
+    match_mode TEXT NOT NULL DEFAULT 'WHOLE_WORD',
+    case_sensitive INTEGER NOT NULL DEFAULT 0,
+    priority INTEGER NOT NULL DEFAULT 100,
+    is_enabled INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX idx_pronunciation_entry_dict ON PronunciationEntry(dictionary_id, priority DESC);
+CREATE INDEX idx_pronunciation_entry_book ON PronunciationEntry(book_id);
+
+CREATE TABLE EditorDocument (
+    id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    author TEXT,
+    language TEXT NOT NULL DEFAULT 'en',
+    library_book_id TEXT,
+    active_chapter_id TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE EditorChapter (
+    id TEXT NOT NULL PRIMARY KEY,
+    document_id TEXT NOT NULL REFERENCES EditorDocument(id) ON DELETE CASCADE,
+    chapter_index INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    content_markdown TEXT NOT NULL,
+    word_count INTEGER NOT NULL DEFAULT 0,
+    char_count INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX idx_editor_chapter_doc ON EditorChapter(document_id, chapter_index);
+
+CREATE TABLE TextDraft (
+    id TEXT NOT NULL PRIMARY KEY,
+    document_id TEXT NOT NULL REFERENCES EditorDocument(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    author TEXT,
+    snapshot_json TEXT NOT NULL,
+    cursor_chapter_index INTEGER NOT NULL DEFAULT 0,
+    cursor_offset INTEGER NOT NULL DEFAULT 0,
+    is_auto_save INTEGER NOT NULL DEFAULT 1,
+    saved_at INTEGER NOT NULL
+);
+
+CREATE INDEX idx_text_draft_doc ON TextDraft(document_id, saved_at DESC);
+
+CREATE TABLE BookVoicePreference (
+    book_id TEXT NOT NULL PRIMARY KEY REFERENCES Book(id) ON DELETE CASCADE,
+    model_id TEXT NOT NULL,
+    speaker_id INTEGER NOT NULL DEFAULT 0,
+    language TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE PlaybackHistory (
+    id TEXT NOT NULL PRIMARY KEY,
+    book_id TEXT NOT NULL REFERENCES Book(id) ON DELETE CASCADE,
+    chapter_index INTEGER NOT NULL,
+    paragraph_index INTEGER NOT NULL,
+    sentence_index INTEGER NOT NULL,
+    narrator_id TEXT NOT NULL,
+    language TEXT NOT NULL,
+    duration_ms INTEGER NOT NULL DEFAULT 0,
+    played_at INTEGER NOT NULL
+);
+
+CREATE INDEX idx_playback_history_time ON PlaybackHistory(played_at DESC);
+
+-- Queries: Books
+selectAllBooks:
+SELECT * FROM Book ORDER BY COALESCE(last_opened_at, added_at) DESC;
+
+selectBookById:
+SELECT * FROM Book WHERE id = ?;
+
+selectBookByHash:
+SELECT * FROM Book WHERE content_hash = ? LIMIT 1;
+
+selectRecentlyOpenedBooks:
+SELECT * FROM Book WHERE last_opened_at IS NOT NULL ORDER BY last_opened_at DESC LIMIT ?;
+
+selectFavoriteBooks:
+SELECT * FROM Book WHERE is_favorite = 1 ORDER BY COALESCE(last_opened_at, added_at) DESC;
+
+insertOrReplaceBook:
+INSERT OR REPLACE INTO Book(
+    id, content_hash, title, author, language, format, source_uri, local_copy_path,
+    cover_path, total_chapters, total_paragraphs, total_words, reading_time_seconds,
+    added_at, last_opened_at, is_favorite, is_missing_source
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateBookOpened:
+UPDATE Book SET last_opened_at = ? WHERE id = ?;
+
+updateBookFavorite:
+UPDATE Book SET is_favorite = ? WHERE id = ?;
+
+addBookReadingTime:
+UPDATE Book SET reading_time_seconds = reading_time_seconds + ? WHERE id = ?;
+
+updateBookCounts:
+UPDATE Book SET total_chapters = ?, total_paragraphs = ?, total_words = ? WHERE id = ?;
+
+updateBookSourcePaths:
+UPDATE Book SET source_uri = ?, local_copy_path = ?, is_missing_source = ? WHERE id = ?;
+
+deleteBookById:
+DELETE FROM Book WHERE id = ?;
+
+-- Queries: Chapters & Paragraphs
+selectChaptersForBook:
+SELECT * FROM Chapter WHERE book_id = ? ORDER BY chapter_index ASC;
+
+selectChapterByIndex:
+SELECT * FROM Chapter WHERE book_id = ? AND chapter_index = ? LIMIT 1;
+
+insertOrReplaceChapter:
+INSERT OR REPLACE INTO Chapter(id, book_id, chapter_index, title, source_ref, paragraph_count, word_count, is_loaded)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+markChapterLoaded:
+UPDATE Chapter SET is_loaded = ?, paragraph_count = ?, word_count = ? WHERE id = ?;
+
+selectParagraphsForChapter:
+SELECT * FROM Paragraph WHERE chapter_id = ? ORDER BY paragraph_index ASC;
+
+selectParagraphCountForChapter:
+SELECT COUNT(*) FROM Paragraph WHERE chapter_id = ?;
+
+insertOrReplaceParagraph:
+INSERT OR REPLACE INTO Paragraph(id, book_id, chapter_id, paragraph_index, global_index, kind, text, page_number)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteParagraphsForChapter:
+DELETE FROM Paragraph WHERE chapter_id = ?;
+
+-- Queries: ReadingProgress
+selectProgressForBook:
+SELECT * FROM ReadingProgress WHERE book_id = ?;
+
+selectAllProgress:
+SELECT * FROM ReadingProgress;
+
+upsertProgress:
+INSERT OR REPLACE INTO ReadingProgress(
+    book_id, chapter_index, paragraph_index, sentence_index, char_offset,
+    page_number, progress_fraction, playback_position_ms, reading_mode, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+-- Queries: Bookmarks & Notes
+selectBookmarksForBook:
+SELECT * FROM Bookmark WHERE book_id = ? ORDER BY created_at DESC;
+
+selectAllBookmarks:
+SELECT * FROM Bookmark ORDER BY created_at DESC;
+
+insertOrReplaceBookmark:
+INSERT OR REPLACE INTO Bookmark(id, book_id, chapter_index, paragraph_index, sentence_index, label, excerpt, created_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteBookmarkById:
+DELETE FROM Bookmark WHERE id = ?;
+
+selectNotesForBook:
+SELECT * FROM Note WHERE book_id = ? ORDER BY created_at DESC;
+
+selectAllNotes:
+SELECT * FROM Note ORDER BY created_at DESC;
+
+insertOrReplaceNote:
+INSERT OR REPLACE INTO Note(id, book_id, chapter_index, paragraph_index, quote_text, note_text, color_tag, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteNoteById:
+DELETE FROM Note WHERE id = ?;
+
+-- Queries: Collections
+selectAllCollections:
+SELECT * FROM Collection ORDER BY name ASC;
+
+insertOrReplaceCollection:
+INSERT OR REPLACE INTO Collection(id, name, description, created_at) VALUES (?, ?, ?, ?);
+
+deleteCollectionById:
+DELETE FROM Collection WHERE id = ?;
+
+selectBookIdsInCollection:
+SELECT book_id FROM BookCollection WHERE collection_id = ?;
+
+selectAllBookCollections:
+SELECT * FROM BookCollection;
+
+addBookToCollection:
+INSERT OR IGNORE INTO BookCollection(book_id, collection_id, added_at) VALUES (?, ?, ?);
+
+removeBookFromCollection:
+DELETE FROM BookCollection WHERE book_id = ? AND collection_id = ?;
+
+-- Queries: VoiceProfile
+selectAllVoiceProfiles:
+SELECT * FROM VoiceProfile ORDER BY id ASC;
+
+selectVoiceProfileById:
+SELECT * FROM VoiceProfile WHERE id = ?;
+
+upsertVoiceProfile:
+INSERT OR REPLACE INTO VoiceProfile(
+    id, display_name, gender, english_model_id, english_speaker_id,
+    hindi_model_id, hindi_speaker_id, speed, pitch, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+-- Queries: ModelRegistry
+selectAllModels:
+SELECT * FROM ModelRegistry ORDER BY language ASC, gender ASC, name ASC;
+
+selectModelById:
+SELECT * FROM ModelRegistry WHERE id = ?;
+
+upsertModel:
+INSERT OR REPLACE INTO ModelRegistry(
+    id, name, engine_type, language, gender, speaker_name, speaker_id,
+    size_bytes, sha256, download_url, license_id, license_url,
+    install_status, downloaded_bytes, install_dir, error_message, verified_at,
+    missing_dependencies, active_stage_detail
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateModelStatus:
+UPDATE ModelRegistry
+SET install_status = ?, downloaded_bytes = ?, install_dir = ?, error_message = ?, verified_at = ?,
+    missing_dependencies = ?, active_stage_detail = ?
+WHERE id = ?;
+
+-- Queries: BookVoicePreference
+selectAllBookVoicePreferences:
+SELECT * FROM BookVoicePreference;
+
+selectBookVoicePreference:
+SELECT * FROM BookVoicePreference WHERE book_id = ?;
+
+upsertBookVoicePreference:
+INSERT OR REPLACE INTO BookVoicePreference(book_id, model_id, speaker_id, language, updated_at)
+VALUES (?, ?, ?, ?, ?);
+
+deleteBookVoicePreference:
+DELETE FROM BookVoicePreference WHERE book_id = ?;
+
+-- Queries: ReadingSettings
+selectReadingSettings:
+SELECT * FROM ReadingSettings WHERE id = 'default';
+
+upsertReadingSettings:
+INSERT OR REPLACE INTO ReadingSettings(
+    id, theme_mode, reading_mode, aspect_ratio_preset, two_page_desktop,
+    font_family, font_size_sp, font_weight, line_height_multiplier,
+    paragraph_spacing_dp, letter_spacing_sp, text_alignment, first_line_indent_dp,
+    reader_bg_color, reader_text_color, reading_width_dp, horizontal_margin_dp,
+    vertical_margin_dp, keep_screen_awake, auto_scroll_enabled, auto_scroll_speed,
+    fullscreen_mode, library_view_mode, default_narrator_id, default_language,
+    default_speech_speed, sleep_timer_default_minutes, auto_next_chapter,
+    tts_threads, unload_unused_models, max_audio_cache_mb, custom_model_dir, updated_at,
+    reader_accent_color, sentence_centering, simple_controls, media_style_notification,
+    custom_font_path, bold_reading_mode, hyphenation_enabled, preserve_original_styles,
+    preload_next_sentence, preload_next_paragraph, upcoming_paragraph_count,
+    low_memory_mode, background_synthesis_enabled, model_download_concurrency, show_experimental_models,
+    auto_check_updates, update_channel, dismissed_update_version, last_update_check_ms
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+-- Queries: PlaybackHistory
+selectRecentPlaybackHistory:
+SELECT * FROM PlaybackHistory ORDER BY played_at DESC LIMIT ?;
+
+insertPlaybackHistory:
+INSERT INTO PlaybackHistory(id, book_id, chapter_index, paragraph_index, sentence_index, narrator_id, language, duration_ms, played_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+-- Queries: SpeechSettings
+selectSpeechSettings:
+SELECT * FROM SpeechSettings WHERE id = 'default';
+
+upsertSpeechSettings:
+INSERT OR REPLACE INTO SpeechSettings(
+    id, speak_immediately, start_html_from_first_heading, start_from_first_visible_if_outside,
+    highlight_spoken_words, highlight_next_sentence_immediately, pause_when_screen_turns_on,
+    shake_gesture_toggle, continue_on_back_pressed, keep_screen_awake_during_playback,
+    auto_scroll_active_sentence, controls_auto_hide_seconds, floating_controls_enabled,
+    speech_speed, speech_pitch, read_footnotes, skip_footnote_numbers,
+    hide_voice_change_instructions, read_pronunciation_instructions, read_chapter_headings,
+    read_lists_and_quotes, ignore_unwanted_html, ignore_nav_and_ads, normalize_text_rules,
+    custom_reading_rules_json, interruption_delay_ms, pause_for_nav_and_alerts,
+    sentence_pause_ms, paragraph_pause_ms, chapter_pause_ms, notification_volume_duck_percent,
+    chapter_transition_chime, announce_chapter_titles, audio_ducking_enabled,
+    resume_after_interruption, start_on_headset_connect, stop_on_headset_disconnect,
+    wired_headset_buttons, bluetooth_headset_buttons, skip_sentence_count,
+    play_pause_behavior, reverse_prev_next, headset_bookmark_action,
+    remember_speed_and_pitch, settings_scope, audio_output_stream, music_ducking,
+    background_music_behavior, notification_volume_percent, audio_focus_enabled,
+    preferred_output_device, playback_panel_mode, playback_volume, updated_at,
+    highlight_sentence_enabled, highlight_next_sentence_in_advance,
+    sentence_highlight_color, word_highlight_color,
+    sentence_highlight_opacity, word_highlight_opacity,
+    highlight_corner_radius_dp, highlight_text_contrast, highlight_animation_enabled,
+    continuous_narration_mode,
+    speech_provider, system_tts_engine_package, system_tts_voice_id,
+    system_tts_voice_name, system_tts_locale
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+-- Queries: RepeatConfiguration & SleepTimerConfiguration
+selectRepeatConfiguration:
+SELECT * FROM RepeatConfiguration WHERE id = 'default';
+
+upsertRepeatConfiguration:
+INSERT OR REPLACE INTO RepeatConfiguration(
+    id, repeat_mode, shuffle_playlist, repeat_each_sentence, sentence_repeat_count,
+    repeat_each_paragraph, paragraph_repeat_count, document_repeat_count, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectSleepTimerConfiguration:
+SELECT * FROM SleepTimerConfiguration WHERE id = 'default';
+
+upsertSleepTimerConfiguration:
+INSERT OR REPLACE INTO SleepTimerConfiguration(
+    id, enabled, duration_minutes, fade_out_enabled, pause_at_chapter_end, updated_at
+) VALUES (?, ?, ?, ?, ?, ?);
+
+-- Queries: VoiceConfiguration & VoiceFavorites
+selectAllVoiceConfigurations:
+SELECT * FROM VoiceConfiguration ORDER BY language ASC, model_id ASC;
+
+selectVoiceConfigurationById:
+SELECT * FROM VoiceConfiguration WHERE id = ?;
+
+upsertVoiceConfiguration:
+INSERT OR REPLACE INTO VoiceConfiguration(
+    id, language, model_id, speaker_id, speed, pitch, volume, is_default_for_language, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectAllVoiceFavorites:
+SELECT * FROM VoiceFavorites ORDER BY created_at DESC;
+
+insertOrReplaceVoiceFavorite:
+INSERT OR REPLACE INTO VoiceFavorites(id, model_id, speaker_id, language, display_name, notes, created_at)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+deleteVoiceFavoriteById:
+DELETE FROM VoiceFavorites WHERE id = ?;
+
+-- Queries: PronunciationDictionary & PronunciationEntry
+selectAllPronunciationDictionaries:
+SELECT * FROM PronunciationDictionary ORDER BY scope ASC, name ASC;
+
+upsertPronunciationDictionary:
+INSERT OR REPLACE INTO PronunciationDictionary(id, name, description, scope, book_id, is_enabled, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+deletePronunciationDictionaryById:
+DELETE FROM PronunciationDictionary WHERE id = ?;
+
+selectAllPronunciationEntries:
+SELECT * FROM PronunciationEntry ORDER BY priority DESC, length(original_text) DESC;
+
+selectPronunciationEntriesForDictionary:
+SELECT * FROM PronunciationEntry WHERE dictionary_id = ? ORDER BY priority DESC, length(original_text) DESC;
+
+upsertPronunciationEntry:
+INSERT OR REPLACE INTO PronunciationEntry(
+    id, dictionary_id, original_text, spoken_pronunciation, language, preferred_voice_id,
+    scope, book_id, match_mode, case_sensitive, priority, is_enabled, created_at, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deletePronunciationEntryById:
+DELETE FROM PronunciationEntry WHERE id = ?;
+
+-- Queries: EditorDocument, EditorChapter, TextDraft
+selectAllEditorDocuments:
+SELECT * FROM EditorDocument ORDER BY updated_at DESC;
+
+selectEditorDocumentById:
+SELECT * FROM EditorDocument WHERE id = ?;
+
+upsertEditorDocument:
+INSERT OR REPLACE INTO EditorDocument(id, title, author, language, library_book_id, active_chapter_id, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteEditorDocumentById:
+DELETE FROM EditorDocument WHERE id = ?;
+
+selectEditorChaptersForDocument:
+SELECT * FROM EditorChapter WHERE document_id = ? ORDER BY chapter_index ASC;
+
+selectAllEditorChapters:
+SELECT * FROM EditorChapter ORDER BY document_id ASC, chapter_index ASC;
+
+upsertEditorChapter:
+INSERT OR REPLACE INTO EditorChapter(id, document_id, chapter_index, title, content_markdown, word_count, char_count, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteEditorChaptersForDocument:
+DELETE FROM EditorChapter WHERE document_id = ?;
+
+deleteEditorChapterById:
+DELETE FROM EditorChapter WHERE id = ?;
+
+selectLatestDraftForDocument:
+SELECT * FROM TextDraft WHERE document_id = ? ORDER BY saved_at DESC LIMIT 1;
+
+selectAllTextDrafts:
+SELECT * FROM TextDraft ORDER BY saved_at DESC;
+
+upsertTextDraft:
+INSERT OR REPLACE INTO TextDraft(id, document_id, title, author, snapshot_json, cursor_chapter_index, cursor_offset, is_auto_save, saved_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteDraftsForDocument:
+DELETE FROM TextDraft WHERE document_id = ?;

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Minimal open book silhouette + warm amber audio wave -->
+    <path
+        android:fillColor="#EDEAE4"
+        android:pathData="M28,33 C28,30 30,28 33,28 L52,31 L52,75 L33,72 C30,72 28,70 28,67 Z" />
+    <path
+        android:fillColor="#E6B570"
+        android:pathData="M80,33 C80,30 78,28 75,28 L56,31 L56,75 L75,72 C78,72 80,70 80,67 Z" />
+    <path
+        android:strokeColor="#101216"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M62,46 L62,59 M68,42 L68,63 M74,48 L74,57" />
+</vector>

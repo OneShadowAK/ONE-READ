@@ -1,0 +1,70 @@
+# Gradle & Kotlin Build Caches / Outputs
+.gradle/
+.kotlin/
+build/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Local Environment, IDE & OS Files
+local.properties
+*.iml
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*~
+*.swp
+*.swo
+hs_err_pid*.log
+
+# Signing Credentials, Secrets & Private Keys (NEVER COMMIT)
+keystore.properties
+signing.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+*.der
+*.crt
+*.asc
+*.sig
+.env
+.env.*
+secrets/
+
+# Local User Data, SQLite Databases, Models & Backups (NEVER COMMIT)
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+*.orbackup
+*.onnx
+*.onnx.data
+/models/
+/audio_cache/
+
+# Downloaded Third-Party Binary Artifacts (restored via scripts/fetch_sherpa_onnx.sh + SHA256SUMS)
+third_party/maven/**/*.jar
+third_party/maven/**/*.aar
+third_party/maven/**/*.tmp
+
+# Distribution Archives & Packaged Binaries
+dist/
+*.apk
+*.aab
+*.ap_
+*.AppImage
+*.deb
+*.rpm
+*.exe
+*.msi
+*.tar.gz
+*.zip
+
+# Crash Logs & Heap Dumps
+*-crash.txt
+*.hprof

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=ONE READ
+GenericName=Offline Reader & Audiobook Player
+Comment=Read Your Way. Listen Naturally.
+Exec=one-read %f
+Icon=one-read
+Terminal=false
+Categories=Office;Utility;AudioVideo;
+MimeType=application/epub+zip;application/pdf;text/plain;text/markdown;text/html;application/vnd.openxmlformats-officedocument.wordprocessingml.document;
+StartupWMClass=com-oneread-desktop-MainKt
+Keywords=ebook;epub;pdf;tts;audiobook;reader;hindi;

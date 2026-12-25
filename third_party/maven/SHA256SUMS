@@ -1,0 +1,4 @@
+633c24321e06b1fe79feafa03ea16cbc0f8a286641e2da3559bac91bdb13bd96  third_party/maven/com/k2fsa/sherpa/onnx/sherpa-onnx-android/1.13.8/sherpa-onnx-android-1.13.8.aar
+77b7b047fade4eadada96b568eb92615049aaf1dc317c7244e46c1ea38b9a63b  third_party/maven/com/k2fsa/sherpa/onnx/sherpa-onnx-jvm/1.13.8/sherpa-onnx-jvm-1.13.8.jar
+30c93b59381113f9c20aedbbf9fc1ad399158f6bc03dddc0f8934a6e28e069ba  third_party/maven/com/k2fsa/sherpa/onnx/sherpa-onnx-native-linux-x64/1.13.8/sherpa-onnx-native-linux-x64-1.13.8.jar
+33fbdbd5410e9ba9bdda94aa164ec8f7825bb49246420d8ce9bdd88219d97039  third_party/maven/com/k2fsa/sherpa/onnx/sherpa-onnx-native-win-x64/1.13.8/sherpa-onnx-native-win-x64-1.13.8.jar

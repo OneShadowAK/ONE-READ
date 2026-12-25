@@ -1,0 +1,23 @@
+-- Schema migration v3 -> v4:
+-- 1. Pre-synthesis & performance settings + download concurrency + experimental models toggle
+-- 2. ModelRegistry atomic install diagnostics (missing dependencies & active stage detail)
+-- 3. Per-book voice/model preference table
+
+ALTER TABLE ReadingSettings ADD COLUMN preload_next_sentence INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE ReadingSettings ADD COLUMN preload_next_paragraph INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE ReadingSettings ADD COLUMN upcoming_paragraph_count INTEGER NOT NULL DEFAULT 2;
+ALTER TABLE ReadingSettings ADD COLUMN low_memory_mode INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE ReadingSettings ADD COLUMN background_synthesis_enabled INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE ReadingSettings ADD COLUMN model_download_concurrency INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE ReadingSettings ADD COLUMN show_experimental_models INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE ModelRegistry ADD COLUMN missing_dependencies TEXT;
+ALTER TABLE ModelRegistry ADD COLUMN active_stage_detail TEXT;
+
+CREATE TABLE IF NOT EXISTS BookVoicePreference (
+    book_id TEXT NOT NULL PRIMARY KEY REFERENCES Book(id) ON DELETE CASCADE,
+    model_id TEXT NOT NULL,
+    speaker_id INTEGER NOT NULL DEFAULT 0,
+    language TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+);

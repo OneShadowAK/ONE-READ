@@ -1,0 +1,11 @@
+-- Schema migration v2 -> v3: Dual-layer Sentence + Word Highlighting customization
+
+ALTER TABLE SpeechSettings ADD COLUMN highlight_sentence_enabled INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE SpeechSettings ADD COLUMN highlight_next_sentence_in_advance INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE SpeechSettings ADD COLUMN sentence_highlight_color INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE SpeechSettings ADD COLUMN word_highlight_color INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE SpeechSettings ADD COLUMN sentence_highlight_opacity REAL NOT NULL DEFAULT 0.18;
+ALTER TABLE SpeechSettings ADD COLUMN word_highlight_opacity REAL NOT NULL DEFAULT 0.42;
+ALTER TABLE SpeechSettings ADD COLUMN highlight_corner_radius_dp REAL NOT NULL DEFAULT 6.0;
+ALTER TABLE SpeechSettings ADD COLUMN highlight_text_contrast REAL NOT NULL DEFAULT 1.0;
+ALTER TABLE SpeechSettings ADD COLUMN highlight_animation_enabled INTEGER NOT NULL DEFAULT 1;

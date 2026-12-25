@@ -1,0 +1,9 @@
+-- Schema migration v4 -> v5:
+-- 1. Add Continuous Narration Mode toggle (default ON) for gapless audiobook playback
+-- 2. Upgrade untouched legacy default pause timers to 0 ms (custom user overrides preserved)
+
+ALTER TABLE SpeechSettings ADD COLUMN continuous_narration_mode INTEGER NOT NULL DEFAULT 1;
+
+UPDATE SpeechSettings SET sentence_pause_ms = 0 WHERE sentence_pause_ms = 180;
+UPDATE SpeechSettings SET paragraph_pause_ms = 0 WHERE paragraph_pause_ms = 420;
+UPDATE SpeechSettings SET chapter_pause_ms = 0 WHERE chapter_pause_ms = 900;
