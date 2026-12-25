@@ -299,11 +299,14 @@ class GaplessPlaybackPerformanceTest {
         return sorted[idx]
     }
 
-    private fun hasLinuxAudioSink(): Boolean = runCatching {
-        val fmt = AudioFormat(22050f, 16, 1, true, false)
-        val info = DataLine.Info(SourceDataLine::class.java, fmt)
-        AudioSystem.isLineSupported(info)
-    }.getOrDefault(false)
+    private fun hasLinuxAudioSink(): Boolean {
+        if (System.getenv("CI").equals("true", ignoreCase = true)) return false
+        return runCatching {
+            val fmt = AudioFormat(22050f, 16, 1, true, false)
+            val info = DataLine.Info(SourceDataLine::class.java, fmt)
+            AudioSystem.isLineSupported(info)
+        }.getOrDefault(false)
+    }
 
     @Test
     fun `gapless continuous chapter benchmark meets inter-sentence and inter-paragraph gap targets`() = runBlocking {

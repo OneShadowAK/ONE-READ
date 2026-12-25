@@ -39,7 +39,7 @@ jobs:
           ref: ${{ needs.resolve.outputs.tag }}
 
       - name: Set up JDK 21 (Temurin)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -101,7 +101,7 @@ jobs:
           ref: ${{ needs.resolve.outputs.tag }}
 
       - name: Set up JDK 21 (Temurin)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -138,7 +138,7 @@ jobs:
           ref: ${{ needs.resolve.outputs.tag }}
 
       - name: Set up JDK 21 (Temurin)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
