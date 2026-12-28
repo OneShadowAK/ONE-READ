@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/YoMitsuApp/.github/main/assets/yomitsu_logo.png" width="108" height="108" alt="OneShadowAK Logo" />
+  <img src="https://raw.githubusercontent.com/YoMitsuApp/.github/main/assets/yomitsu-app-logo.png" width="108" height="108" alt="YoMiTsu Digital Neko App Logo" />
   <h1>ONE READ — <code>v1.0.0</code></h1>
   <h3><em>Read Your Way. Listen Naturally.</em></h3>
   <p>Personal, zero-telemetry offline-first reading, writing &amp; neural audiobook suite built with <b>Kotlin &amp; Compose Multiplatform</b>.</p>
